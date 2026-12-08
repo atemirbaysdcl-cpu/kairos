@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kairos</title>
+<meta name="theme-color" content="#0B0B0D">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;500;600;700&display=swap" crossorigin>
+<style>
+:root {
+  --bg: #0B0B0D; --card: #151518; --line: #232328; --field: #2A2A30; --ring: #4A4A52; --edge: #1E1E23;
+  --gold: #D4AF37; --gold-dim: #8F7A3E; --gold-bg: #1A1710;
+  --text: #F2EFE8; --text-2: #A8A39A; --muted: #8A857D; --red: #E5675C;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+button, input { font: inherit; color: inherit; }
+button { padding: 0; border: 0; background: none; cursor: pointer; }
+a { color: var(--gold); text-decoration: none; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 30px; font-weight: 600; letter-spacing: -0.01em; }
+h2 { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+section > h2 { padding: 0 4px; }
+
+#app { height: 100dvh; max-width: 480px; margin: 0 auto; padding-top: env(safe-area-inset-top); display: flex; flex-direction: column; }
+main { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+section { display: flex; flex-direction: column; gap: 8px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.sub { font-size: 13px; line-height: 1.35; color: var(--muted); }
+.note { padding: 0 4px; font-size: 13px; color: var(--muted); }
+.empty { padding: 20px 16px; font-size: 14px; color: var(--muted); }
+.gold { color: var(--gold) !important; }
+.wordmark { font-family: Cinzel, Georgia, serif; font-weight: 700; font-size: 20px; letter-spacing: 0.24em; color: var(--gold); }
+.icon-btn { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--text-2); }
+.opt { display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.spread { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+
+/* Screen tops */
+.head { display: flex; flex-direction: column; gap: 8px; }
+.title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.count { padding-bottom: 6px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--muted); }
+.helper { font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.bar { flex: none; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px 4px; }
+.bar h1 { font-size: 17px; letter-spacing: 0; text-align: center; }
+
+/* Today */
+.today { padding-top: 12px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.topbar .icon-btn { margin-right: -10px; }
+.date-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.date { display: flex; flex-direction: column; gap: 2px; }
+.weekday { font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.pill { min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--field); font-size: 14px; font-weight: 600; color: var(--text-2); }
+.pill[aria-pressed=true] { border: 1.5px solid var(--gold); background: var(--gold-bg); color: var(--gold); }
+.score { padding: 18px 20px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); gap: 12px; }
+.score-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.score-top > div { display: flex; flex-direction: column; gap: 6px; }
+.score-top > div + div { align-items: flex-end; gap: 4px; padding-bottom: 4px; }
+.this-week { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.big { font-size: 52px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.big small { margin-left: 2px; font-size: 24px; font-weight: 500; color: var(--text-2); }
+.so-far { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { position: relative; height: 32px; padding-top: 4px; }
+.track { position: relative; height: 8px; border-radius: 4px; background: var(--field); }
+.track div { height: 100%; border-radius: inherit; background: var(--gold); }
+.mark { position: absolute; left: 85%; top: 0; width: 2px; height: 16px; margin-left: -1px; border-radius: 1px; background: var(--text); }
+.meter span { position: absolute; left: 85%; top: 18px; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: var(--text-2); }
+.status { font-size: 14px; font-weight: 500; color: var(--text-2); }
+.area-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+.area-head span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.prayer { min-height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 16px; border-radius: 16px; border: 1px solid var(--gold-dim); background: var(--gold-bg); }
+.prayer .ring { border-color: var(--gold-dim); }
+.prayer .name { font-family: Cinzel, Georgia, serif; font-size: 16px; font-weight: 700; letter-spacing: 0.12em; color: var(--gold); }
+.spot:empty { border: 0; }
+.spot > .entry { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.lifted { opacity: 0.3; }
+.ghost { position: fixed; z-index: 2; pointer-events: none; border-radius: 16px; border: 1px solid var(--gold-dim); background: var(--card); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); }
+.drop-line { position: fixed; z-index: 1; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--gold); pointer-events: none; }
+
+/* Rows: habits, tasks and ideas */
+.row, .entry { min-height: 64px; display: flex; align-items: center; }
+.row { gap: 14px; padding: 12px 16px; }
+.row + .row, .entry + .entry { border-top: 1px solid var(--line); }
+.tick { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 14px; padding: 12px 16px; text-align: left; }
+.entry .icon-btn { margin-right: 4px; color: var(--muted); }
+.entry .pill { margin-right: 12px; }
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.name { font-size: 16px; font-weight: 500; line-height: 1.3; }
+.ring { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ring); display: flex; align-items: center; justify-content: center; color: var(--bg); }
+.ring svg { visibility: hidden; }
+[aria-pressed=true] .ring { border-color: var(--gold); background: var(--gold); }
+[aria-pressed=true] .ring svg { visibility: visible; }
+[aria-pressed=true] .name { color: var(--text-2); }
+.late .name { color: var(--red); }
+.late .ring { border-color: var(--red); }
+.idea .tick { align-items: flex-start; padding: 14px 16px; }
+.idea .ring { width: 26px; height: 26px; margin-top: 1px; }
+.idea .text { gap: 4px; }
+.idea .name { line-height: 1.35; }
+.manage { gap: 12px; padding: 10px 8px 10px 16px; }
+.manage .icon-btn { color: var(--red); }
+.confirm { gap: 6px; padding: 10px 10px 10px 16px; background: #1C1416; }
+.confirm .name { flex: 1; min-width: 0; font-size: 15px; }
+.cancel { min-height: 44px; padding: 0 10px; font-size: 15px; font-weight: 500; color: var(--text-2); }
+.danger { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--red); font-size: 15px; font-weight: 600; color: var(--bg); }
+.outline { min-height: 54px; gap: 8px; border-radius: 16px; border: 1.5px solid var(--gold); font-size: 16px; font-weight: 600; }
+
+/* New habit, and the fields that add tasks and ideas */
+.sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.form { padding-top: 16px; gap: 24px; }
+.group { display: flex; flex-direction: column; gap: 8px; }
+.label { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.label span { font-weight: 500; color: var(--muted); }
+.field { width: 100%; height: 52px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--field); background: var(--card); font-size: 16px; }
+.field::placeholder { color: var(--muted); }
+.field:focus, label:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: 1px; }
+.hint { font-size: 13px; line-height: 1.4; color: var(--muted); }
+label > input { position: absolute; opacity: 0; pointer-events: none; }
+.chip { min-height: 48px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--field); background: var(--card); font-size: 15px; font-weight: 500; }
+.chip:has(:checked) { border: 1.5px solid var(--gold); background: var(--gold-bg); color: var(--gold); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid var(--field); background: var(--card); }
+.seg label { min-height: 40px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.seg label:has(:checked) { background: var(--gold); color: var(--bg); }
+.days { display: none; justify-content: space-between; padding-top: 6px; }
+form:has([value=pick]:checked) .days { display: flex; }
+.days label { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--field); font-size: 14px; font-weight: 600; color: var(--text-2); }
+.days label:has(:checked) { border-color: var(--gold); background: var(--gold); color: var(--bg); }
+.footer { flex: none; padding: 12px 20px max(30px, env(safe-area-inset-bottom)); border-top: 1px solid var(--edge); }
+.primary { width: 100%; min-height: 54px; border-radius: 16px; background: var(--gold); font-size: 16px; font-weight: 700; color: var(--bg); }
+.quick-add { display: flex; gap: 10px; }
+.quick-add .field { flex: 1; min-width: 0; }
+.add-btn { flex: none; width: 52px; height: 52px; border-radius: 14px; background: var(--gold); color: var(--bg); }
+
+/* Progress */
+.week { padding: 18px 18px 16px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); gap: 14px; }
+.week .spread { font-size: 15px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.week .spread b { font-size: 22px; font-weight: 600; color: var(--text); }
+.strong { font-weight: 600; color: var(--text); }
+.cols { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.col-bar { position: relative; width: 100%; max-width: 30px; height: 72px; border-radius: 8px; background: var(--line); overflow: hidden; }
+.col-bar div { position: absolute; left: 0; right: 0; bottom: 0; background: var(--gold); }
+.col b { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.col span { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.list { padding: 6px 16px; }
+.item { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; }
+.item + .item { border-top: 1px solid var(--line); }
+.item .spread { font-size: 15px; font-weight: 500; }
+.item b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.week-label { font-size: 14px; font-weight: 400; color: var(--text-2); }
+.thin { height: 6px; border-radius: 3px; }
+.thin .mark { top: -3px; height: 12px; border-radius: 0; }
+
+/* Settings */
+.settings { padding-bottom: 28px; }
+.backup { padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; }
+.backup p { font-size: 15px; line-height: 1.5; }
+.btn { min-height: 48px; gap: 8px; border-radius: 14px; border: 1px solid var(--field); font-size: 15px; font-weight: 600; }
+.export { border: 1.5px solid var(--gold); color: var(--gold); }
+.sign { flex: 1; min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; padding-bottom: 8px; }
+.sign .wordmark { font-size: 18px; }
+
+nav { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px max(26px, env(safe-area-inset-bottom)); background: #0F0F12; border-top: 1px solid var(--edge); }
+nav a { min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 500; color: var(--muted); }
+nav a[aria-current] { font-weight: 600; color: var(--gold); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const AREAS = ['Trading practice', 'Health & routine'];
+// Prayer ticks are stored with the habit ticks, under the prayer's name. Scores only count habits.
+const PRAYERS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const app = document.getElementById('app');
+// plan holds the order of habits and tasks in six spots: Any time, then after each prayer.
+let data = { habits: [], ticks: {}, off: [], ideas: [], tasks: [], plan: [[], [], [], [], [], []], lastBackup: '', ...JSON.parse(localStorage.getItem('kairos')) };
+let confirmId = null; // the habit whose Remove is waiting for a second tap
+let shownDay; // the date on screen, so an app left open overnight moves on to the new day
+let press = null, drag = null, dropped = 0; // a row being held, the row being dragged, when the last drag ended
+
+const save = () => localStorage.setItem('kairos', JSON.stringify(data));
+const newId = () => Date.now().toString(36);
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const svg = (paths, size = 24, width = 1.8) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+const CHECK = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 16, 3);
+const PLUS = '<path d="M12 5v14M5 12h14"/>';
+const CROSS = '<path d="M6 6l12 12M18 6L6 18"/>';
+
+const unplan = id => { data.plan = data.plan.map(list => list.filter(x => x !== id)); };
+
+// Puts a habit or task into a spot, before the row with the id `before`, or at the end.
+function move(id, spot, before) {
+  unplan(id);
+  const list = data.plan[spot], at = list.indexOf(before);
+  list.splice(at < 0 ? list.length : at, 0, id);
+}
+
+// New tasks start at the end of Any time. A task made from an idea keeps the idea's id.
+function addTask(text, idea) {
+  const id = newId();
+  data.tasks.push({ id, text, done: '', idea });
+  data.plan[0].push(id);
+}
+
+// Days are stored as local 'YYYY-MM-DD' text, which sorts and compares in date order.
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fromIso = s => { const [y, m, d] = s.split('-'); return new Date(y, m - 1, d); };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const today = () => addDays(new Date(), 0);
+const monday = d => addDays(d, -((d.getDay() + 6) % 7));
+const fmt = (d, options) => d.toLocaleDateString('en-GB', options);
+
+function when(s) {
+  const d = fromIso(s), now = today();
+  if (s === iso(now)) return 'today';
+  return fmt(d, { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+}
+
+// A day counts the habits that existed then and were set for that weekday. A day off counts nothing.
+function dayScore(d, area) {
+  const day = iso(d);
+  if (data.off.includes(day)) return { done: 0, planned: 0 };
+  const ticks = data.ticks[day] || [];
+  const planned = data.habits.filter(h => h.added <= day && (!h.removed || h.removed > day)
+    && h.days.includes(d.getDay()) && (area === undefined || h.area === area));
+  return { done: planned.filter(h => ticks.includes(h.id)).length, planned: planned.length };
+}
+
+// Monday to Sunday, but only up to today.
+function weekScore(start, area) {
+  const total = { done: 0, planned: 0 };
+  for (let d = start; d < addDays(start, 7) && d <= today(); d = addDays(d, 1)) {
+    const s = dayScore(d, area);
+    total.done += s.done;
+    total.planned += s.planned;
+  }
+  return total;
+}
+
+// Rounded down, so it never shows 85% before you've reached it.
+const pct = s => s.planned ? Math.floor(s.done * 100 / s.planned) : null;
+const pctText = s => s.planned ? pct(s) + '%' : '–';
+
+const nav = current => `
+  <nav aria-label="Main">${[
+    ['today', 'Today', '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9"/>'],
+    ['habits', 'Habits', '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.6"/>'],
+    ['ideas', 'Ideas', '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'],
+    ['progress', 'Progress', '<path d="M5 20v-8M12 20V5M19 20v-5"/>'],
+  ].map(([route, label, icon]) => `<a href="#${route}"${route === current ? ' aria-current="page"' : ''}>${svg(icon)}${label}</a>`).join('')}
+  </nav>`;
+
+// A row with a tick: a habit or task on Today, or an idea.
+const entry = ({ act, id, done, name, sub, extra = '', cls = '' }) => `
+  <div class="entry ${cls}" data-id="${id}">
+    <button class="tick" data-act="${act}" data-id="${id}" aria-pressed="${done}">
+      <span class="ring">${CHECK}</span>
+      <span class="text"><span class="name">${name}</span>${sub ? `<span class="sub">${sub}</span>` : ''}</span>
+    </button>${extra}
+  </div>`;
+
+function todayView() {
+  const now = today(), day = iso(now);
+  const week = weekScore(monday(now));
+  const need = Math.ceil(week.planned * 0.85) - week.done;
+  const status = !week.planned ? 'Nothing to count yet' : need > 0 ? `${need} more to reach 85%` : 'On track: at or above 85%';
+  const isOff = data.off.includes(day);
+  const ticks = data.ticks[day] || [];
+  const live = data.habits.filter(h => !h.removed);
+  const planned = live.filter(h => h.days.includes(now.getDay()));
+  const notToday = live.filter(h => !planned.includes(h)).map(h => esc(h.name));
+  // The plan shows today's habits (none on a day off) and the tasks that are open or were ticked today.
+  const shown = [...(isOff ? [] : planned), ...data.tasks.filter(t => !t.done || t.done === day)];
+  const row = (x, s) => {
+    if (x.days) return entry({ act: 'tick', id: x.id, done: ticks.includes(x.id), name: esc(x.name), sub: x.cue && esc(x.cue) });
+    // A task is late once the prayer after its spot is ticked.
+    const late = !x.done && s > 0 && s < 5 && ticks.includes(PRAYERS[s]);
+    return entry({
+      act: 'task', id: x.id, done: !!x.done, name: esc(x.text), cls: late ? 'late' : '',
+      sub: late && `Not done before ${PRAYERS[s]}`,
+      extra: (late ? `<button class="icon-btn gold" data-act="slide" data-id="${x.id}" aria-label="Move below ${PRAYERS[s]}">${svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 22)}</button>` : '')
+        + `<button class="icon-btn" data-act="discard" data-id="${x.id}" aria-label="Remove ${esc(x.text)}">${svg(CROSS, 20)}</button>`,
+    });
+  };
+  const spot = s => `<div class="card spot" data-spot="${s}">${data.plan[s].map(id => shown.find(x => x.id === id)).filter(Boolean).map(x => row(x, s)).join('')}</div>`;
+  return `
+    <main class="today">
+      <div class="topbar">
+        <span class="wordmark">KAIROS</span>
+        <a class="icon-btn" href="#settings" aria-label="Settings">${svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', 22)}</a>
+      </div>
+      <div class="date-row">
+        <div class="date"><span class="weekday">${WEEKDAYS[now.getDay()]}</span><h1>${fmt(now, { day: 'numeric', month: 'long' })}</h1></div>
+        ${planned.length ? `<button class="pill" data-act="off" aria-pressed="${isOff}">Day off</button>` : ''}
+      </div>
+      <section class="score" aria-label="This week's score">
+        <div class="score-top">
+          <div><span class="this-week">This week</span><span class="big">${pct(week) ?? 0}<small>%</small></span></div>
+          <div><span class="so-far">${week.done} of ${week.planned}</span><span class="sub">done so far</span></div>
+        </div>
+        <div class="meter"><div class="track"><div style="width:${pct(week) ?? 0}%"></div></div><i class="mark"></i><span>85%</span></div>
+        <p class="status${week.planned && need <= 0 ? ' gold' : ''}">${status}</p>
+      </section>
+      ${isOff ? `<p class="note">Day off: today doesn't count toward your score.</p>` : ''}
+      <form id="task-form" class="quick-add">
+        <input class="field" name="text" aria-label="New task" autocomplete="off" placeholder="Add a task…">
+        <button class="opt add-btn" aria-label="Add task">${svg(PLUS, 22, 2.2)}</button>
+      </form>
+      <section aria-label="Today's plan">
+        <div class="area-head"><h2>Any time</h2><span>Hold, then drag</span></div>
+        ${spot(0)}${PRAYERS.map((name, i) => `
+        <button class="prayer" data-act="tick" data-id="${name}" aria-pressed="${ticks.includes(name)}"><span class="ring">${CHECK}</span><span class="name">${name}</span></button>
+        ${spot(i + 1)}`).join('')}
+      </section>
+      ${!isOff && notToday.length ? `<p class="note">Off today: ${notToday.join(', ')}</p>` : ''}
+    </main>
+    ${nav('today')}`;
+}
+
+function habitsView() {
+  const live = data.habits.filter(h => !h.removed);
+  const areas = AREAS.map((name, a) => {
+    const rows = live.filter(h => h.area === a).map(h => h.id === confirmId ? `
+      <div class="row confirm">
+        <span class="name">Remove “${esc(h.name)}”?</span>
+        <button class="cancel" data-act="cancel">Cancel</button>
+        <button class="danger" data-act="remove" data-id="${h.id}">Remove</button>
+      </div>` : `
+      <div class="row manage">
+        <span class="text">
+          <span class="name">${esc(h.name)}</span>
+          <span class="sub">${h.days.length === 7 ? 'Every day' : h.days.join() === '1,2,3,4,5' ? 'Mon–Fri' : h.days.map(d => WEEKDAYS[d].slice(0, 3)).join(', ')}</span>
+          ${h.cue ? `<span class="sub">${esc(h.cue)}</span>` : ''}
+        </span>
+        <button class="icon-btn" data-act="ask" data-id="${h.id}" aria-label="Remove ${esc(h.name)}">${svg('<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>', 22)}</button>
+      </div>`).join('');
+    return `<section><h2>${name}</h2><div class="card">${rows || '<p class="empty">No habits here yet.</p>'}</div></section>`;
+  }).join('');
+  return `
+    <main>
+      <div class="head">
+        <div class="title-row"><h1>Habits</h1><span class="count">${live.length} habit${live.length === 1 ? '' : 's'}</span></div>
+        <p class="helper">Remove a habit any time. Past weeks keep their scores.</p>
+      </div>
+      ${areas}
+      <a class="opt outline" href="#add">${svg(PLUS, 20, 2)}Add habit</a>
+    </main>
+    ${nav('habits')}`;
+}
+
+const addView = () => `
+  <div class="bar">
+    <a class="icon-btn" href="#habits" aria-label="Close">${svg(CROSS, 22, 1.9)}</a>
+    <h1>New habit</h1>
+  </div>
+  <form id="habit-form" class="sheet">
+    <main class="form">
+      <div class="group">
+        <label class="label" for="habit-name">Name</label>
+        <input class="field" id="habit-name" name="name" required autocomplete="off" placeholder="e.g. Approach one stranger">
+      </div>
+      <div class="group" role="group" aria-labelledby="area-label">
+        <span class="label" id="area-label">Area</span>
+        <div class="two">${AREAS.map((name, a) => `<label class="opt chip"><input type="radio" name="area" value="${a}"${a ? '' : ' checked'}>${name}</label>`).join('')}</div>
+      </div>
+      <div class="group" role="group" aria-labelledby="days-label">
+        <span class="label" id="days-label">Days</span>
+        <div class="seg">${[['every', 'Every day'], ['week', 'Weekdays'], ['pick', 'Pick days']].map(([value, text]) =>
+          `<label class="opt"><input type="radio" name="mode" value="${value}"${value === 'every' ? ' checked' : ''}>${text}</label>`).join('')}</div>
+        <div class="days">${[1, 2, 3, 4, 5, 6, 0].map(d =>
+          `<label class="opt"><input type="checkbox" name="day" value="${d}" aria-label="${WEEKDAYS[d]}"${[1, 3, 5].includes(d) ? ' checked' : ''}>${WEEKDAYS[d][0]}</label>`).join('')}</div>
+      </div>
+      <div class="group">
+        <label class="label" for="habit-cue">After… <span>(optional)</span></label>
+        <input class="field" id="habit-cue" name="cue" autocomplete="off" placeholder="e.g. After lunch → say hi to someone">
+        <span class="hint">Tying it to a moment in your day helps it stick.</span>
+      </div>
+    </main>
+    <div class="footer"><button class="primary">Add habit</button></div>
+  </form>`;
+
+function ideasView() {
+  const open = data.ideas.filter(i => !i.done), acted = data.ideas.filter(i => i.done);
+  const rows = ideas => ideas.map(i => {
+    const planned = !i.done && data.tasks.some(t => t.idea === i.id);
+    return entry({
+      act: 'idea', id: i.id, done: !!i.done, name: esc(i.text), cls: 'idea',
+      sub: i.done ? 'Done ' + when(i.done) : planned ? '<span class="gold">Planned</span>' : 'Added ' + when(i.added),
+      extra: i.done || planned ? '' : `<button class="pill" data-act="plan" data-id="${i.id}">Plan</button>`,
+    });
+  }).join('');
+  return `
+    <main>
+      <div class="head">
+        <div class="title-row"><h1>Ideas</h1><span class="count">${open.length} to act on</span></div>
+        <p class="helper">Write it down now. Tick it once you've acted on it.</p>
+      </div>
+      <form id="idea-form" class="quick-add">
+        <input class="field" name="text" aria-label="New idea" autocomplete="off" placeholder="Jot an idea…">
+        <button class="opt add-btn" aria-label="Add idea">${svg(PLUS, 22, 2.2)}</button>
+      </form>
+      <section><h2>To act on</h2><div class="card">${rows(open) || '<p class="empty">Nothing waiting right now.</p>'}</div></section>
+      ${acted.length ? `<section><h2>Acted on</h2><div class="card">${rows(acted)}</div></section>` : ''}
+    </main>
+    ${nav('ideas')}`;
+}
+
+function progressView() {
+  const now = today(), start = monday(now);
+  const week = weekScore(start);
+  const bar = s => `<div class="track thin"><div style="width:${pct(s) ?? 0}%;background:var(${pct(s) >= 85 ? '--gold' : '--gold-dim'})"></div><i class="mark"></i></div>`;
+  const days = [...'MTWTFSS'].map((letter, i) => {
+    const d = addDays(start, i), s = dayScore(d);
+    const count = d > now ? '–' : data.off.includes(iso(d)) ? 'Off' : s.planned ? `${s.done}/${s.planned}` : '–';
+    return `<div class="col"><div class="col-bar"><div style="height:${pct(s) ?? 0}%"></div></div><b${+d === +now ? ' class="gold"' : ''}>${letter}</b><span>${count}</span></div>`;
+  }).join('');
+  const areas = AREAS.map((name, a) => {
+    const s = weekScore(start, a);
+    return `<div class="item"><div class="spread"><span>${name}</span><b>${pctText(s)}</b></div>${bar(s)}<span class="sub">${s.done} of ${s.planned} so far</span></div>`;
+  }).join('');
+  // Every week from the first habit's week up to last week, newest first.
+  const first = monday(fromIso(data.habits.reduce((min, h) => h.added < min ? h.added : min, iso(now))));
+  let past = '';
+  for (let w = addDays(start, -7); w >= first; w = addDays(w, -7)) {
+    const s = weekScore(w), end = addDays(w, 6);
+    const label = `${w.getMonth() === end.getMonth() ? w.getDate() : fmt(w, { day: 'numeric', month: 'short' })} – ${fmt(end, { day: 'numeric', month: 'short' })}`;
+    past += `<div class="item"><div class="spread"><span class="week-label">${label}</span><b${pct(s) >= 85 ? ' class="gold"' : ''}>${pctText(s)}</b></div>${bar(s)}</div>`;
+  }
+  return `
+    <main>
+      <h1>Progress</h1>
+      <section class="week" aria-label="This week by day">
+        <div class="spread"><span class="strong">This week</span><span><b>${pctText(week)}</b> · ${week.done} of ${week.planned} so far</span></div>
+        <div class="cols">${days}</div>
+      </section>
+      <section><h2>By area · this week</h2><div class="card list">${areas}</div></section>
+      <section>
+        <h2>Past weeks</h2>
+        ${past ? `<div class="card list">${past}</div>` : '<div class="card"><p class="empty">No past weeks yet.</p></div>'}
+        <p class="note">The white line is 85%: on track.</p>
+      </section>
+    </main>
+    ${nav('progress')}`;
+}
+
+const settingsView = () => `
+  <div class="bar">
+    <a class="icon-btn" href="#today" aria-label="Back">${svg('<path d="M15 5l-7 7 7 7"/>', 22, 2)}</a>
+    <h1>Settings</h1>
+  </div>
+  <main class="settings">
+    <section>
+      <h2>Backup</h2>
+      <div class="card backup">
+        <p>Your habits, tasks and ideas live only on this phone. Export a backup now and then so you never lose them.</p>
+        <div class="two">
+          <button class="opt btn export" data-act="export">${svg('<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>', 18, 2)}Export</button>
+          <label class="opt btn">${svg('<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 20h14"/>', 18, 2)}Import<input type="file" accept=".json,application/json"></label>
+        </div>
+        <span class="sub">Last backup: ${data.lastBackup ? when(data.lastBackup) : 'never'}</span>
+      </div>
+    </section>
+    <div class="sign"><span class="wordmark">KAIROS</span><span class="sub">The right moment to act.</span></div>
+  </main>`;
+
+const views = { today: todayView, habits: habitsView, add: addView, ideas: ideasView, progress: progressView, settings: settingsView };
+
+function render() {
+  shownDay = iso(today());
+  app.innerHTML = (views[location.hash.slice(1)] || todayView)();
+}
+
+// Redraws without jumping back to the top.
+function redraw() {
+  const top = app.querySelector('main').scrollTop;
+  render();
+  app.querySelector('main').scrollTop = top;
+}
+
+const actions = {
+  tick(id) {
+    const day = iso(today()), ticks = data.ticks[day] || [];
+    data.ticks[day] = ticks.includes(id) ? ticks.filter(t => t !== id) : [...ticks, id];
+  },
+  off() {
+    const day = iso(today());
+    data.off = data.off.includes(day) ? data.off.filter(d => d !== day) : [...data.off, day];
+  },
+  ask(id) { confirmId = id; },
+  cancel() { confirmId = null; },
+  remove(id) {
+    data.habits.find(h => h.id === id).removed = iso(today()); // kept, so past weeks keep their scores
+    confirmId = null;
+  },
+  // A planned idea and its task are ticked together.
+  idea(id) {
+    const idea = data.ideas.find(i => i.id === id);
+    idea.done = idea.done ? '' : iso(today());
+    const task = data.tasks.find(t => t.idea === id);
+    if (task) task.done = idea.done;
+  },
+  task(id) {
+    const task = data.tasks.find(t => t.id === id);
+    task.done = task.done ? '' : iso(today());
+    const idea = data.ideas.find(i => i.id === task.idea);
+    if (idea) idea.done = task.done;
+  },
+  plan(id) { addTask(data.ideas.find(i => i.id === id).text, id); },
+  slide(id) {
+    const below = data.plan.findIndex(list => list.includes(id)) + 1;
+    move(id, below, data.plan[below][0]);
+  },
+  discard(id) {
+    data.tasks = data.tasks.filter(t => t.id !== id);
+    unplan(id);
+  },
+  export() {
+    const day = iso(today());
+    const file = new File([JSON.stringify({ ...data, lastBackup: day })], `kairos-backup-${day}.json`, { type: 'application/json' });
+    // Home Screen apps on iPhone can't download files, so there the backup goes to the share sheet (Save to Files).
+    if (navigator.standalone && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] }).then(() => { data.lastBackup = day; save(); render(); }, () => {});
+      return;
+    }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = file.name;
+    link.click();
+    data.lastBackup = day;
+  },
+};
+
+app.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || Date.now() - dropped < 400) return; // the click that ends a drag isn't a tap
+  actions[el.dataset.act](el.dataset.id);
+  save();
+  redraw();
+});
+
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  const form = new FormData(e.target);
+  if (e.target.id === 'habit-form') {
+    const name = form.get('name').trim(), mode = form.get('mode'), id = newId();
+    if (!name) return;
+    data.habits.push({
+      id,
+      name,
+      area: Number(form.get('area')),
+      days: mode === 'every' ? [1, 2, 3, 4, 5, 6, 0] : mode === 'week' ? [1, 2, 3, 4, 5] : form.getAll('day').map(Number),
+      cue: form.get('cue').trim(),
+      added: iso(today()),
+    });
+    data.plan[0].push(id);
+    save();
+    location.hash = 'habits';
+  } else {
+    const text = form.get('text').trim();
+    if (!text) return;
+    if (e.target.id === 'task-form') addTask(text);
+    else data.ideas.unshift({ id: newId(), text, added: iso(today()), done: '' });
+    save();
+    redraw();
+  }
+});
+
+app.addEventListener('change', async e => {
+  const input = e.target;
+  // At least one day stays picked.
+  if (input.name === 'day' && !input.form.querySelector('[name=day]:checked')) input.checked = true;
+  if (input.type !== 'file') return;
+  try {
+    const backup = JSON.parse(await input.files[0].text());
+    if (![backup.habits, backup.ideas, backup.off, backup.tasks, backup.plan].every(Array.isArray) || !(backup.ticks instanceof Object)) throw new Error('Not a backup');
+    if (confirm('Replace everything on this phone with this backup?')) {
+      data = backup;
+      save();
+    }
+  } catch {
+    alert("That file isn't a Kairos backup.");
+  }
+  render();
+});
+
+// Hold a habit or task on Today, then drag it to another spot. With a mouse, just drag.
+app.addEventListener('pointerdown', e => {
+  const row = e.target.closest('.spot > .entry');
+  if (!row || !e.isPrimary || e.button > 0) return;
+  press = { row, x: e.clientX, y: e.clientY, hold: e.pointerType === 'mouse' ? 0 : setTimeout(lift, 350) };
+});
+
+addEventListener('pointermove', e => {
+  if (drag) return follow(e.clientY);
+  if (!press || Math.hypot(e.clientX - press.x, e.clientY - press.y) < 8) return;
+  if (press.hold) { clearTimeout(press.hold); press = null; } // a finger that moves before the hold ends is scrolling
+  else { lift(); follow(e.clientY); }
+});
+
+addEventListener('pointerup', () => land(true));
+addEventListener('pointercancel', () => land(false));
+// While dragging, the finger moves the row instead of scrolling the page.
+app.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
+
+function lift() {
+  const { row, y } = press, box = row.getBoundingClientRect();
+  const ghost = row.cloneNode(true), line = document.createElement('i');
+  ghost.classList.add('ghost');
+  ghost.style.cssText = `left:${box.left}px;width:${box.width}px`;
+  line.className = 'drop-line';
+  document.body.append(ghost, line);
+  row.classList.add('lifted');
+  drag = { row, ghost, line, grip: y - box.top, main: app.querySelector('main') };
+  follow(y);
+  scrollNearEdges();
+}
+
+function follow(y) {
+  drag.y = y;
+  drag.ghost.style.top = `${y - drag.grip}px`;
+  aim();
+}
+
+// The row lands in the nearest spot, above the first row whose middle is below the finger.
+function aim() {
+  const { y, row, line } = drag;
+  let spot, gap = Infinity;
+  for (const el of app.querySelectorAll('.spot')) {
+    const box = el.getBoundingClientRect(), d = Math.max(box.top - y, y - box.bottom, 0);
+    if (d < gap) { spot = el; gap = d; }
+  }
+  const rows = [...spot.children].filter(el => el !== row);
+  const next = rows.find(el => { const box = el.getBoundingClientRect(); return y < box.top + box.height / 2; });
+  const box = spot.getBoundingClientRect();
+  const top = next ? next.getBoundingClientRect().top : rows.length ? rows.at(-1).getBoundingClientRect().bottom : box.top;
+  line.style.cssText = `left:${box.left}px;width:${box.width}px;top:${top}px`;
+  drag.to = [Number(spot.dataset.spot), next?.dataset.id];
+}
+
+// Near the top or bottom edge the list scrolls by itself, so every spot can be reached.
+function scrollNearEdges() {
+  if (!drag) return;
+  const { top, bottom } = drag.main.getBoundingClientRect(), edge = 70;
+  const step = drag.y < top + edge ? drag.y - top - edge : drag.y > bottom - edge ? drag.y - bottom + edge : 0;
+  if (step) {
+    drag.main.scrollTop += step / 4;
+    aim();
+  }
+  requestAnimationFrame(scrollNearEdges);
+}
+
+function land(keep) {
+  clearTimeout(press?.hold);
+  press = null;
+  if (!drag) return;
+  drag.ghost.remove();
+  drag.line.remove();
+  if (keep) {
+    move(drag.row.dataset.id, ...drag.to);
+    save();
+  }
+  drag = null;
+  dropped = Date.now();
+  redraw();
+}
+
+addEventListener('hashchange', () => { confirmId = null; render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && iso(today()) !== shownDay) render(); });
+render();
+navigator.serviceWorker?.register('sw.js');
+// Asks the browser not to clear the saved data when the phone runs low on space.
+navigator.storage?.persist();
+</script>
+</body>
+</html>
