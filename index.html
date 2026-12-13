@@ -13,7 +13,7 @@
 <style>
 :root {
   --bg: #0B0B0D; --card: #151518; --line: #232328; --field: #2A2A30; --ring: #4A4A52; --edge: #1E1E23;
-  --gold: #D4AF37; --gold-dim: #8F7A3E; --gold-bg: #1A1710;
+  --gold: #D4AF37; --gold-dim: #8F7A3E; --gold-bg: #1A1710; --gold-edge: #B8973A; --glow: rgba(212, 175, 55, 0.3);
   --text: #F2EFE8; --text-2: #A8A39A; --muted: #8A857D; --red: #E5675C;
 }
 * { box-sizing: border-box; }
@@ -73,9 +73,19 @@ section { display: flex; flex-direction: column; gap: 8px; }
 .status { font-size: 14px; font-weight: 500; color: var(--text-2); }
 .area-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
 .area-head span { font-size: 12px; font-weight: 600; color: var(--muted); }
-.prayer { min-height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 16px; border-radius: 16px; border: 1px solid var(--gold-dim); background: var(--gold-bg); }
+.prayer { min-height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 16px; border-radius: 16px; border: 1px solid var(--gold-edge); background: var(--gold-bg); box-shadow: 0 0 16px var(--glow); }
 .prayer .ring { border-color: var(--gold-dim); }
 .prayer .name { font-family: Cinzel, Georgia, serif; font-size: 16px; font-weight: 700; letter-spacing: 0.12em; color: var(--gold); }
+/* Priority tasks shine like the prayers. The glow sits inside the row, so the card's rounded edge can't cut it off. */
+.priority { background: var(--gold-bg); box-shadow: inset 0 0 0 1px var(--gold-edge), inset 0 0 18px var(--glow); }
+.priority .ring { border-color: var(--gold-dim); }
+.priority .name { color: var(--gold); }
+.spot > .entry.priority, .spot > .priority + .entry { border-top-color: transparent; }
+.spot > .priority:first-child { border-radius: 17px 17px 0 0; }
+.spot > .priority:last-child { border-radius: 0 0 17px 17px; }
+.spot > .priority:only-child { border-radius: 17px; }
+.entry .star[aria-pressed=true] { color: var(--gold); }
+.star[aria-pressed=true] svg { fill: currentColor; }
 .spot:empty { border: 0; }
 .spot > .entry { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .lifted { opacity: 0.3; }
@@ -174,8 +184,10 @@ nav a[aria-current] { font-weight: 600; color: var(--gold); }
 <div id="app"></div>
 <script>
 const AREAS = ['Trading practice', 'Health & routine'];
-// Prayer ticks are stored with the habit ticks, under the prayer's name. Scores only count habits.
+// Prayer ticks are stored with the habit ticks, under the prayer's name.
 const PRAYERS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+// From this day the score also counts prayers and ticked tasks. Weeks before it keep their habit-only scores.
+const EVERYTHING_COUNTS_FROM = '2026-12-14';
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const app = document.getElementById('app');
 // plan holds the order of habits and tasks in six spots: Any time, then after each prayer.
@@ -191,6 +203,7 @@ const svg = (paths, size = 24, width = 1.8) => `<svg width="${size}" height="${s
 const CHECK = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 16, 3);
 const PLUS = '<path d="M12 5v14M5 12h14"/>';
 const CROSS = '<path d="M6 6l12 12M18 6L6 18"/>';
+const STAR = '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>';
 
 const unplan = id => { data.plan = data.plan.map(list => list.filter(x => x !== id)); };
 
@@ -222,14 +235,19 @@ function when(s) {
   return fmt(d, { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
 }
 
-// A day counts the habits that existed then and were set for that weekday. A day off counts nothing.
+// A day counts the habits that existed then and were set for that weekday, except on a day off.
+// From EVERYTHING_COUNTS_FROM, the full score (not an area's) also counts each prayer as 2,
+// plus a bonus for each task ticked that day: 1, or 2 if it's priority.
 function dayScore(d, area) {
-  const day = iso(d);
-  if (data.off.includes(day)) return { done: 0, planned: 0 };
-  const ticks = data.ticks[day] || [];
-  const planned = data.habits.filter(h => h.added <= day && (!h.removed || h.removed > day)
+  const day = iso(d), ticks = data.ticks[day] || [];
+  const planned = data.off.includes(day) ? [] : data.habits.filter(h => h.added <= day && (!h.removed || h.removed > day)
     && h.days.includes(d.getDay()) && (area === undefined || h.area === area));
-  return { done: planned.filter(h => ticks.includes(h.id)).length, planned: planned.length };
+  const score = { done: planned.filter(h => ticks.includes(h.id)).length, planned: planned.length };
+  if (area !== undefined || day < EVERYTHING_COUNTS_FROM) return score;
+  score.planned += 2 * PRAYERS.length;
+  score.done += 2 * PRAYERS.filter(p => ticks.includes(p)).length;
+  for (const t of data.tasks) if (t.done === day) score.done += t.priority ? 2 : 1;
+  return score;
 }
 
 // Monday to Sunday, but only up to today.
@@ -243,8 +261,8 @@ function weekScore(start, area) {
   return total;
 }
 
-// Rounded down, so it never shows 85% before you've reached it.
-const pct = s => s.planned ? Math.floor(s.done * 100 / s.planned) : null;
+// Rounded down, so it never shows 85% before you've reached it. Ticked tasks are a bonus, so it stops at 100%.
+const pct = s => s.planned ? Math.min(100, Math.floor(s.done * 100 / s.planned)) : null;
 const pctText = s => s.planned ? pct(s) + '%' : '–';
 
 const nav = current => `
@@ -282,9 +300,10 @@ function todayView() {
     // A task is late once the prayer after its spot is ticked.
     const late = !x.done && s > 0 && s < 5 && ticks.includes(PRAYERS[s]);
     return entry({
-      act: 'task', id: x.id, done: !!x.done, name: esc(x.text), cls: late ? 'late' : '',
+      act: 'task', id: x.id, done: !!x.done, name: esc(x.text), cls: `${late ? 'late' : ''} ${x.priority ? 'priority' : ''}`,
       sub: late && `Not done before ${PRAYERS[s]}`,
-      extra: (late ? `<button class="icon-btn gold" data-act="slide" data-id="${x.id}" aria-label="Move below ${PRAYERS[s]}">${svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 22)}</button>` : '')
+      extra: `<button class="icon-btn star" data-act="star" data-id="${x.id}" aria-pressed="${!!x.priority}" aria-label="Priority">${svg(STAR, 21)}</button>`
+        + (late ? `<button class="icon-btn gold" data-act="slide" data-id="${x.id}" aria-label="Move below ${PRAYERS[s]}">${svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 22)}</button>` : '')
         + `<button class="icon-btn" data-act="discard" data-id="${x.id}" aria-label="Remove ${esc(x.text)}">${svg(CROSS, 20)}</button>`,
     });
   };
@@ -307,7 +326,7 @@ function todayView() {
         <div class="meter"><div class="track"><div style="width:${pct(week) ?? 0}%"></div></div><i class="mark"></i><span>85%</span></div>
         <p class="status${week.planned && need <= 0 ? ' gold' : ''}">${status}</p>
       </section>
-      ${isOff ? `<p class="note">Day off: today doesn't count toward your score.</p>` : ''}
+      ${isOff ? `<p class="note">Day off: today's habits don't count toward your score.</p>` : ''}
       <form id="task-form" class="quick-add">
         <input class="field" name="text" aria-label="New task" autocomplete="off" placeholder="Add a task…">
         <button class="opt add-btn" aria-label="Add task">${svg(PLUS, 22, 2.2)}</button>
@@ -510,6 +529,10 @@ const actions = {
     task.done = task.done ? '' : iso(today());
     const idea = data.ideas.find(i => i.id === task.idea);
     if (idea) idea.done = task.done;
+  },
+  star(id) {
+    const task = data.tasks.find(t => t.id === id);
+    task.priority = !task.priority;
   },
   plan(id) { addTask(data.ideas.find(i => i.id === id).text, id); },
   slide(id) {
