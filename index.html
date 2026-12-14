@@ -84,7 +84,7 @@ section { display: flex; flex-direction: column; gap: 8px; }
 .spot > .priority:first-child { border-radius: 17px 17px 0 0; }
 .spot > .priority:last-child { border-radius: 0 0 17px 17px; }
 .spot > .priority:only-child { border-radius: 17px; }
-.entry .star[aria-pressed=true] { color: var(--gold); }
+.icon-btn.star[aria-pressed=true] { color: var(--gold); }
 .star[aria-pressed=true] svg { fill: currentColor; }
 .spot:empty { border: 0; }
 .spot > .entry { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -114,6 +114,7 @@ section { display: flex; flex-direction: column; gap: 8px; }
 .idea .name { line-height: 1.35; }
 .manage { gap: 12px; padding: 10px 8px 10px 16px; }
 .manage .icon-btn { color: var(--red); }
+.manage .star { color: var(--muted); }
 .confirm { gap: 6px; padding: 10px 10px 10px 16px; background: #1C1416; }
 .confirm .name { flex: 1; min-width: 0; font-size: 15px; }
 .cancel { min-height: 44px; padding: 0 10px; font-size: 15px; font-weight: 500; color: var(--text-2); }
@@ -235,14 +236,22 @@ function when(s) {
   return fmt(d, { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
 }
 
-// A day counts the habits that existed then and were set for that weekday, except on a day off.
+// A habit's stars are the days it was starred and unstarred, in turn, so a star only counts from the day it was set.
+const starred = (h, day) => (h.stars || []).filter(s => s <= day).length % 2 === 1;
+
+// A day counts the habits that existed then and were set for that weekday, except on a day off. A starred habit counts 2.
 // From EVERYTHING_COUNTS_FROM, the full score (not an area's) also counts each prayer as 2,
 // plus a bonus for each task ticked that day: 1, or 2 if it's priority.
 function dayScore(d, area) {
   const day = iso(d), ticks = data.ticks[day] || [];
   const planned = data.off.includes(day) ? [] : data.habits.filter(h => h.added <= day && (!h.removed || h.removed > day)
     && h.days.includes(d.getDay()) && (area === undefined || h.area === area));
-  const score = { done: planned.filter(h => ticks.includes(h.id)).length, planned: planned.length };
+  const score = { done: 0, planned: 0 };
+  for (const h of planned) {
+    const points = starred(h, day) ? 2 : 1;
+    score.planned += points;
+    if (ticks.includes(h.id)) score.done += points;
+  }
   if (area !== undefined || day < EVERYTHING_COUNTS_FROM) return score;
   score.planned += 2 * PRAYERS.length;
   score.done += 2 * PRAYERS.filter(p => ticks.includes(p)).length;
@@ -296,7 +305,7 @@ function todayView() {
   // The plan shows today's habits (none on a day off) and the tasks that are open or were ticked today.
   const shown = [...(isOff ? [] : planned), ...data.tasks.filter(t => !t.done || t.done === day)];
   const row = (x, s) => {
-    if (x.days) return entry({ act: 'tick', id: x.id, done: ticks.includes(x.id), name: esc(x.name), sub: x.cue && esc(x.cue) });
+    if (x.days) return entry({ act: 'tick', id: x.id, done: ticks.includes(x.id), name: esc(x.name), sub: x.cue && esc(x.cue), cls: starred(x, day) ? 'priority' : '' });
     // A task is late once the prayer after its spot is ticked.
     const late = !x.done && s > 0 && s < 5 && ticks.includes(PRAYERS[s]);
     return entry({
@@ -343,7 +352,7 @@ function todayView() {
 }
 
 function habitsView() {
-  const live = data.habits.filter(h => !h.removed);
+  const live = data.habits.filter(h => !h.removed), day = iso(today());
   const areas = AREAS.map((name, a) => {
     const rows = live.filter(h => h.area === a).map(h => h.id === confirmId ? `
       <div class="row confirm">
@@ -357,6 +366,7 @@ function habitsView() {
           <span class="sub">${h.days.length === 7 ? 'Every day' : h.days.join() === '1,2,3,4,5' ? 'Mon–Fri' : h.days.map(d => WEEKDAYS[d].slice(0, 3)).join(', ')}</span>
           ${h.cue ? `<span class="sub">${esc(h.cue)}</span>` : ''}
         </span>
+        <button class="icon-btn star" data-act="starHabit" data-id="${h.id}" aria-pressed="${starred(h, day)}" aria-label="Priority">${svg(STAR, 21)}</button>
         <button class="icon-btn" data-act="ask" data-id="${h.id}" aria-label="Remove ${esc(h.name)}">${svg('<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>', 22)}</button>
       </div>`).join('');
     return `<section><h2>${name}</h2><div class="card">${rows || '<p class="empty">No habits here yet.</p>'}</div></section>`;
@@ -533,6 +543,13 @@ const actions = {
   star(id) {
     const task = data.tasks.find(t => t.id === id);
     task.priority = !task.priority;
+  },
+  // Starring and unstarring on the same day cancel out.
+  starHabit(id) {
+    const habit = data.habits.find(h => h.id === id), day = iso(today());
+    const stars = habit.stars = habit.stars || [];
+    if (stars.at(-1) === day) stars.pop();
+    else stars.push(day);
   },
   plan(id) { addTask(data.ideas.find(i => i.id === id).text, id); },
   slide(id) {
