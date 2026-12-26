@@ -85,16 +85,17 @@ section { display: flex; flex-direction: column; gap: 8px; }
 /* Starred ones glow in their own colour. The glow sits inside the row, so the card's rounded edge can't cut it off. */
 .priority { background: var(--tone-bg); box-shadow: inset 0 0 0 1px var(--tone-edge), inset 0 0 18px var(--tone-glow); }
 .priority .name { color: var(--tone); }
-.spot > .entry.priority, .spot > .priority + .entry { border-top-color: transparent; }
-.spot > .priority:first-child { border-radius: 17px 17px 0 0; }
-.spot > .priority:last-child { border-radius: 0 0 17px 17px; }
-.spot > .priority:only-child { border-radius: 17px; }
+/* A habit or task is a block: its row, then what's inside it when it's open. */
+.block + .block { border-top: 1px solid var(--line); }
+.block:has(> .priority), .block:has(> .priority:last-child) + .block { border-top-color: transparent; }
+.block:first-child > .priority { border-top-left-radius: 17px; border-top-right-radius: 17px; }
+.block:last-child > .priority:last-child { border-bottom-left-radius: 17px; border-bottom-right-radius: 17px; }
 .icon-btn.star[aria-pressed=true] { color: var(--tone); }
 .star[aria-pressed=true] svg { fill: currentColor; }
 .spot:empty { border: 0; }
-.spot > .entry { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.spot .entry { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .lifted { opacity: 0.3; }
-.ghost { position: fixed; z-index: 2; pointer-events: none; border-radius: 16px; border: 1px solid var(--tone-edge); background: var(--card); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); }
+.ghost { position: fixed; z-index: 2; pointer-events: none; overflow: hidden; border-radius: 16px; border: 1px solid var(--tone-edge); background: var(--card); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); }
 .drop-line { position: fixed; z-index: 1; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--gold); pointer-events: none; }
 
 /* Rows: habits, tasks and ideas */
@@ -106,7 +107,7 @@ section { display: flex; flex-direction: column; gap: 8px; }
 .entry .pill:last-child { margin-right: 12px; }
 .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .name { font-size: 16px; font-weight: 500; line-height: 1.3; }
-.ring { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ring); display: flex; align-items: center; justify-content: center; color: var(--bg); }
+.ring { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ring); display: flex; align-items: center; justify-content: center; background: linear-gradient(to top, var(--tone) var(--fill, 0%), transparent 0); color: var(--bg); }
 .ring svg { visibility: hidden; }
 [aria-pressed=true] .ring { border-color: var(--tone, var(--gold)); background: var(--tone, var(--gold)); }
 [aria-pressed=true] .ring svg { visibility: visible; }
@@ -124,6 +125,21 @@ section { display: flex; flex-direction: column; gap: 8px; }
 .confirm .name { flex: 1; min-width: 0; font-size: 15px; }
 .cancel { min-height: 44px; padding: 0 10px; font-size: 15px; font-weight: 500; color: var(--text-2); }
 .danger { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--red); font-size: 15px; font-weight: 600; color: var(--bg); }
+.inside { padding: 4px 12px 8px 30px; border-top: 1px solid var(--line); background: #101014; }
+.inside .entry { min-height: 48px; }
+.inside .tick { gap: 12px; padding: 8px 8px 8px 0; }
+.inside .entry .icon-btn { margin-right: 0; }
+.inside .ring { width: 24px; height: 24px; border-radius: 7px; }
+.inside .name { font-size: 15px; }
+.inside .quick-add { padding-top: 8px; }
+.inside .row.task { min-height: 52px; padding: 4px 0; }
+.inside .confirm { margin: 12px 0 4px; border-radius: 12px; }
+.goals { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; }
+.goals [disabled] { opacity: 0.5; }
+.links { display: flex; }
+.link { min-height: 44px; font-size: 14px; font-weight: 500; color: var(--text-2); }
+.link.end { margin-left: auto; }
+.warn { color: var(--red); }
 .outline { min-height: 54px; gap: 8px; border-radius: 16px; border: 1.5px solid var(--gold); font-size: 16px; font-weight: 600; }
 
 /* New habit, and the fields that add tasks and ideas */
@@ -140,6 +156,7 @@ label > input { position: absolute; opacity: 0; pointer-events: none; }
 .chip { min-height: 48px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--field); background: var(--card); font-size: 15px; font-weight: 500; }
 .chip:has(:checked) { border: 1.5px solid var(--gold); background: var(--gold-bg); color: var(--gold); }
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid var(--field); background: var(--card); }
+.seg.two { grid-template-columns: 1fr 1fr; }
 .seg label { min-height: 40px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--text-2); }
 .seg label:has(:checked) { background: var(--gold); color: var(--bg); }
 .days { display: none; justify-content: space-between; padding-top: 6px; }
@@ -152,7 +169,7 @@ form:has([value=pick]:checked) .days { display: flex; }
 .quick-add .field { flex: 1; min-width: 0; }
 .add-btn { flex: none; width: 52px; height: 52px; border-radius: 14px; background: var(--gold); color: var(--bg); }
 
-/* Goals are violet. In a chart, the goal is in the middle and its big tasks and habits are around it. */
+/* Goals are violet. On a map, the goal is in the middle and its tasks and habits are around it. */
 .goal { --tone: #BBA6F2; --tone-bg: #1B1626; }
 .tone { color: var(--tone); }
 .pill.tone { border-color: var(--tone-edge); }
@@ -162,19 +179,17 @@ form:has([value=pick]:checked) .days { display: flex; }
 .stops > span { display: flex; flex-direction: column; gap: 3px; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .stops svg { position: absolute; top: 14px; right: 14px; color: var(--muted); }
 .chart { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
-.box { position: relative; min-height: 88px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; overflow: hidden; border: 1px solid var(--box-edge); border-radius: 14px; background: var(--tone-bg); font-size: 13px; font-weight: 500; line-height: 1.3; text-align: left; overflow-wrap: anywhere; }
+.box { position: relative; min-height: 88px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; overflow: hidden; border: 1px solid var(--box-edge); border-radius: 14px; background: var(--tone-bg); font-size: 13px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; color: var(--text); }
 .box.task { --box-edge: #2F4258; }
 .box.habit { --box-edge: #2C5A42; }
 .box.goal { --box-edge: var(--tone); align-items: center; justify-content: center; font-size: 15px; font-weight: 600; text-align: center; color: var(--tone); }
 .box.free { --box-edge: var(--field); border-style: dashed; align-items: center; justify-content: center; color: var(--ring); }
-.box[aria-pressed=true] { border: 2px solid var(--tone, var(--text-2)); padding: 9px; }
 .box > :not(i) { position: relative; }
 .box i { position: absolute; left: 0; right: 0; bottom: 0; background: #23405F; }
 .box small { font-size: 12px; font-weight: 400; color: var(--text-2); }
-.task .pill { padding: 0 10px; font-size: 13px; }
-.task .tick:has(+ .pill) { padding-right: 10px; }
-.from-list { width: 100%; font-size: 15px; font-weight: 500; color: var(--text-2); }
-.or { padding: 12px 16px 0; border-top: 1px solid var(--line); }
+.row .pill, .goals .pill { padding: 0 10px; font-size: 13px; }
+.for-task, .for-habit { gap: 14px; }
+main:has([value=habit]:checked) .for-task, main:has([value=task]:checked) .for-habit { display: none; }
 .text-date { display: grid; grid-template-columns: 1fr 140px; gap: 10px; }
 
 /* Progress */
@@ -202,7 +217,7 @@ form:has([value=pick]:checked) .days { display: flex; }
 .backup { padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; }
 .backup p { font-size: 15px; line-height: 1.5; }
 .btn { min-height: 48px; gap: 8px; border-radius: 14px; border: 1px solid var(--field); font-size: 15px; font-weight: 600; }
-.export { border: 1.5px solid var(--gold); color: var(--gold); }
+.export, .btn[aria-pressed=true] { border: 1.5px solid var(--gold); color: var(--gold); }
 .sign { flex: 1; min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; padding-bottom: 8px; }
 .sign .wordmark { font-size: 18px; }
 
@@ -222,15 +237,35 @@ const EVERYTHING_COUNTS_FROM = '2026-12-14';
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const app = document.getElementById('app');
 // plan holds the order of habits and tasks in six spots: Any time, then after each prayer.
-// A goal's chart has 9 boxes: null in the middle, where the goal is, and around it big tasks ({ id, name }), habits ({ habit }) or null.
-// A small task is a task whose `big` is the id of its big task. The last goal, Other, is for big tasks that belong to no goal.
-const load = saved => ({
+// A main task is a task with small tasks inside: the tasks whose `big` is its id. Only the main task is in the plan.
+// A goal's map (chart) has 9 boxes: null in the middle, where the goal is, and around it tasks ({ task }), habits ({ habit }) or null.
+// The last goal, Other, is for tasks that belong to no goal.
+const load = saved => upgrade({
   habits: [], ticks: {}, off: [], ideas: [], tasks: [], plan: [[], [], [], [], [], []], lastBackup: '',
   goals: [{ id: 'other', name: 'Other', chart: Array(9).fill(null) }], ...saved,
 });
+
+// At first a main task was only a named box on a map, and its small tasks were on Today one by one, each with its own star.
+function upgrade(saved) {
+  for (const goal of saved.goals) {
+    goal.chart = goal.chart.map(box => {
+      if (!box?.name) return box;
+      const priority = saved.tasks.some(t => t.big === box.id && !t.done && t.priority);
+      saved.tasks.push({ id: box.id, text: box.name, done: '', priority });
+      return { task: box.id };
+    });
+  }
+  // On Today, the main task takes the place of its small tasks.
+  const seen = new Set();
+  saved.plan = saved.plan.map(list => list.map(id => saved.tasks.find(t => t.id === id)?.big || id)
+    .filter(id => !seen.has(id) && seen.add(id)));
+  return saved;
+}
+
 let data = load(JSON.parse(localStorage.getItem('kairos')));
-let confirmId = null; // the habit whose Remove is waiting for a second tap, or 'box' for the open box on Goals
-let goalId = '', openAt = null, picking = false; // on Goals: the goal shown, the box tapped in its chart, whether "From my list" is open
+let confirmId = null; // the habit, task or goal whose Remove or Delete is waiting for a second tap
+let goalId = ''; // the goal shown on Goals
+let openId = '', pickingId = ''; // the task opened with nothing inside it yet, and the one whose "From my list" is open
 let shownDay; // the date on screen, so an app left open overnight moves on to the new day
 let press = null, drag = null, dropped = 0; // a row being held, the row being dragged, when the last drag ended
 
@@ -243,6 +278,18 @@ const PLUS = '<path d="M12 5v14M5 12h14"/>';
 const CROSS = '<path d="M6 6l12 12M18 6L6 18"/>';
 const STAR = '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>';
 
+const taskOf = id => data.tasks.find(t => t.id === id);
+const stepsOf = id => data.tasks.filter(t => t.big === id);
+const goalOf = id => data.goals.find(g => g.chart.some(box => box?.task === id || box?.habit === id));
+const freeBox = goal => goal.chart.findIndex((box, i) => !box && i !== 4); // -1 when the map is full
+
+// How much of a task is done, in %. A main task is done when all its small tasks are.
+function share(task) {
+  const steps = stepsOf(task.id);
+  return steps.length ? Math.floor(steps.filter(s => s.done).length * 100 / steps.length) : task.done ? 100 : 0;
+}
+
+const unmap = id => { for (const g of data.goals) g.chart = g.chart.map(box => box?.task === id || box?.habit === id ? null : box); };
 const unplan = id => { data.plan = data.plan.map(list => list.filter(x => x !== id)); };
 
 // Puts a habit or task into a spot, before the row with the id `before`, or at the end.
@@ -252,28 +299,42 @@ function move(id, spot, before) {
   list.splice(at < 0 ? list.length : at, 0, id);
 }
 
-// New tasks start at the end of Any time. A task made from an idea keeps the idea's id.
+// A task made from an idea keeps the idea's id.
 function addTask(text, idea) {
-  const id = newId();
-  data.tasks.push({ id, text, done: '', idea });
-  data.plan[0].push(id);
+  const task = { id: newId(), text, done: '', idea };
+  data.tasks.push(task);
+  return task;
 }
 
+// Puts a task inside another one, after its other small tasks.
+function putInside(task, id) {
+  const main = taskOf(id);
+  if (main.done === iso(today())) main.done = ''; // something in it is left to do again
+  main.closed = false;
+  task.big = id;
+  data.tasks = [...data.tasks.filter(t => t !== task), task];
+}
+
+// Fills the box whose page is open: #box/<goal>/<place>.
+function fillBox(box) {
+  const [, id, place] = location.hash.split('/');
+  data.goals.find(g => g.id === id).chart[place] = box;
+}
+
+// A small task counts as much as its main task's star says on the day it's ticked, so a later star leaves past days alone.
+function setDone(task, done) {
+  task.done = done;
+  const main = taskOf(task.big);
+  if (main) task.priority = main.priority;
+}
+
+// Deletes a task with its small tasks. The ones that count in a score stay in the data, but on no list.
 function deleteTask(id) {
-  data.tasks = data.tasks.filter(t => t.id !== id);
+  const day = iso(today());
+  data.tasks = data.tasks.filter(t => t.big === id ? t.done : t.id !== id || (t.done && t.done !== day));
+  for (const t of data.tasks) if (t.id === id || t.big === id) { delete t.big; delete t.idea; }
   unplan(id);
-}
-
-const shownGoal = () => data.goals.find(g => g.id === goalId) || data.goals[0];
-// The place of the open box: the one tapped, or else the first filled one (-1 if the chart is empty).
-const openBox = () => openAt ?? shownGoal().chart.findIndex(Boolean);
-
-// The goal and the box in its chart that hold a small task or a habit.
-function home(x) {
-  for (const goal of data.goals) {
-    const box = goal.chart.find(b => b && (x.big ? b.id === x.big : b.habit === x.id));
-    if (box) return { goal, box };
-  }
+  unmap(id);
 }
 
 // Days are stored as local 'YYYY-MM-DD' text, which sorts and compares in date order.
@@ -338,36 +399,88 @@ const nav = current => `
   ].map(([route, label, icon]) => `<a href="#${route}"${route === current ? ' aria-current="page"' : ''}>${svg(icon)}${label}</a>`).join('')}
   </nav>`;
 
-// A row with a tick: a habit or task on Today, or an idea.
-const entry = ({ act, id, done, name, sub, extra = '', cls = '' }) => `
-  <div class="entry ${cls}" data-id="${id}">
-    <button class="tick" data-act="${act}" data-id="${id}" aria-pressed="${done}">
-      <span class="ring">${CHECK}</span>
+// The top of a page that opens over the others.
+const bar = (back, title) => `
+  <div class="bar">
+    <a class="icon-btn" href="#${back}" aria-label="Close">${svg(CROSS, 22, 1.9)}</a>
+    <h1>${title}</h1>
+  </div>`;
+
+// A row with a tick: a habit, a task or an idea. Without an `act`, it can't be tapped. `fill` is how full a main task's box is, in %.
+const entry = ({ act, id, done, name, sub, extra = '', cls = '', fill = 0 }) => `
+  <div class="entry ${cls}">
+    <button class="tick" ${act ? `data-act="${act}"` : 'disabled'} data-id="${id}" aria-pressed="${done}">
+      <span class="ring" style="--fill:${fill}%">${CHECK}</span>
       <span class="text"><span class="name">${name}</span>${sub ? `<span class="sub">${sub}</span>` : ''}</span>
     </button>${extra}
   </div>`;
 
-const quickAdd = (id, what, hint, cls = '') => `
-      <form id="${id}-form" class="quick-add ${cls}">
+const quickAdd = (add, what, hint, to = '') => `
+      <form class="quick-add" data-add="${add}" data-to="${to}">
         <input class="field" name="text" aria-label="New ${what}" autocomplete="off" placeholder="${hint}">
         <button class="opt add-btn" aria-label="Add ${what}">${svg(PLUS, 22, 2.2)}</button>
       </form>`;
 
+// A task or habit to choose from a list.
+const choice = (kind, name, label, act, id) => `
+      <div class="row ${kind}"><span class="text name">${esc(name)}</span><button class="pill tone" data-act="${act}" data-id="${id}" data-to="${kind}">${label}</button></div>`;
+
 // A row's Remove button, and the question that takes the row's place once it's tapped.
 const removeBtn = (id, name) => `<button class="icon-btn" data-act="ask" data-id="${id}" aria-label="Remove ${esc(name)}">${svg('<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>', 22)}</button>`;
-const askRow = (question, act, id) => `
+const askRow = (question, act, id, label = 'Remove') => `
       <div class="row confirm">
         <span class="name">${question}</span>
-        <button class="cancel" data-act="cancel">Cancel</button>
-        <button class="danger" data-act="${act}" data-id="${id}">Remove</button>
+        <button type="button" class="cancel" data-act="cancel">Cancel</button>
+        <button type="button" class="danger" data-act="${act}" data-id="${id}">${label}</button>
       </div>`;
 
-// The line under a row on Today that says what it's for: its goal in violet, then its big task.
-function goalLine(x) {
-  const at = home(x);
-  if (!at) return '';
-  const goal = at.goal.id === 'other' ? '' : `<span class="goal tone">${esc(at.goal.name)}</span>`;
-  return [goal, esc(at.box.name || '')].filter(Boolean).join(' · ');
+// The goal a task or habit is for, in violet.
+function goalLine(id) {
+  const goal = goalOf(id);
+  return goal && goal.id !== 'other' ? `<span class="goal tone">${esc(goal.name)}</span>` : '';
+}
+
+// A task and, when it's open, what's inside it. On Today the arrow opens it, and `late` is the prayer it wasn't done before.
+// On its own page it's always open.
+function taskBlock(t, { late, page }) {
+  const day = iso(today()), steps = stepsOf(t.id), goal = goalOf(t.id);
+  const open = page || (steps.length ? !t.closed : openId === t.id);
+  const count = steps.length ? `${steps.filter(s => s.done).length} of ${steps.length} done` : '';
+  const button = (act, icon, label, cls = '') => `<button class="icon-btn ${cls}" data-act="${act}" data-id="${t.id}" aria-label="${label}">${icon}</button>`;
+  const row = entry({
+    act: !steps.length ? 'task' : page ? '' : 'fold', id: t.id, done: share(t) === 100, fill: share(t), name: esc(t.text),
+    cls: `${late ? 'late' : ''} ${t.priority ? 'priority' : ''}`,
+    sub: [late && `Not done before ${late}`, [!page && goalLine(t.id), count].filter(Boolean).join(' · ')].filter(Boolean).join('<br>'),
+    extra: `<button class="icon-btn star" data-act="star" data-id="${t.id}" aria-pressed="${!!t.priority}" aria-label="Priority">${svg(STAR, 21)}</button>`
+      + (late ? button('slide', svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 22), `Move below ${late}`, 'gold') : '')
+      + (page ? '' : button('fold', svg(open ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M6 9l6 6 6-6"/>', 22, 2), `${open ? 'Close' : 'Open'} ${esc(t.text)}`)),
+  });
+  if (!open) return `<div class="block task" data-id="${t.id}">${row}</div>`;
+
+  // Tasks that can move in: open ones that are on no map and have nothing inside.
+  const loose = data.tasks.filter(x => x !== t && !x.big && !x.done && !stepsOf(x.id).length && !goalOf(x.id));
+  const link = (act, label, cls = '') => `<button class="link ${cls}" data-act="${act}" data-id="${t.id}">${label}</button>`;
+  const goals = page ? [] : data.goals.filter(g => g.id !== 'other').map(g => {
+    const full = g !== goal && freeBox(g) < 0;
+    return `<button class="pill goal" data-act="toGoal" data-id="${t.id}" data-to="${g.id}" aria-pressed="${g === goal}"${full ? ' disabled' : ''}>${esc(g.name)}${full ? ' (full)' : ''}</button>`;
+  });
+  return `
+    <div class="block task" data-id="${t.id}">${row}
+      <div class="inside">
+        ${steps.filter(s => page || !s.done || s.done === day).map(s => entry({
+          act: 'task', id: s.id, done: !!s.done, name: esc(s.text),
+          extra: s.done ? '' : `<button class="icon-btn" data-act="drop" data-id="${s.id}" aria-label="Delete ${esc(s.text)}">${svg(CROSS, 18)}</button>`,
+        })).join('')}
+        ${quickAdd('small', 'small task', 'Add a small task…', t.id)}
+        ${goals.length ? `<div class="goals"><span class="sub">Goal</span>${goals.join('')}</div>` : ''}
+        ${!page && confirmId === t.id ? askRow(`Delete “${esc(t.text)}” with its small tasks?`, 'delete', t.id, 'Delete') : `
+        <div class="links">
+          ${loose.length ? link('pick', 'From my list') : ''}
+          ${page ? '' : goal ? link('onToday', 'Take off Today', 'end') : link(steps.length ? 'ask' : 'delete', 'Delete', 'end warn')}
+        </div>`}
+        ${pickingId === t.id ? loose.map(x => choice('task', x.text, 'Move here', 'join', x.id)).join('') : ''}
+      </div>
+    </div>`;
 }
 
 function todayView() {
@@ -380,23 +493,19 @@ function todayView() {
   const live = data.habits.filter(h => !h.removed);
   const planned = live.filter(h => h.days.includes(now.getDay()));
   const notToday = live.filter(h => !planned.includes(h)).map(h => esc(h.name));
-  // The plan shows today's habits (none on a day off) and the tasks that are open or were ticked today.
-  // Small tasks are only in the plan once they're put on Today.
+  // The plan shows today's habits (none on a day off) and the tasks that are open or had something ticked today.
   const listed = data.plan.flat();
-  const tasks = data.tasks.filter(t => (!t.done || t.done === day) && listed.includes(t.id));
-  const forGoals = tasks.filter(t => (home(t)?.goal.id ?? 'other') !== 'other');
+  const tickedToday = t => [t, ...stepsOf(t.id)].some(x => x.done === day);
+  const tasks = data.tasks.filter(t => !t.big && listed.includes(t.id) && (share(t) < 100 || tickedToday(t)));
+  const forGoals = tasks.filter(t => goalLine(t.id));
   const shown = [...(isOff ? [] : planned), ...tasks];
   const row = (x, s) => {
-    if (x.days) return entry({ act: 'tick', id: x.id, done: ticks.includes(x.id), name: esc(x.name), sub: [goalLine(x), x.cue && esc(x.cue)].filter(Boolean).join(' · '), cls: `habit ${starred(x, day) ? 'priority' : ''}` });
-    // A task is late once the prayer after its spot is ticked.
-    const late = !x.done && s > 0 && s < 5 && ticks.includes(PRAYERS[s]);
-    return entry({
-      act: 'task', id: x.id, done: !!x.done, name: esc(x.text), cls: `task ${late ? 'late' : ''} ${x.priority ? 'priority' : ''}`,
-      sub: [late && `Not done before ${PRAYERS[s]}`, goalLine(x)].filter(Boolean).join('<br>'),
-      extra: `<button class="icon-btn star" data-act="star" data-id="${x.id}" aria-pressed="${!!x.priority}" aria-label="Priority">${svg(STAR, 21)}</button>`
-        + (late ? `<button class="icon-btn gold" data-act="slide" data-id="${x.id}" aria-label="Move below ${PRAYERS[s]}">${svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 22)}</button>` : '')
-        + `<button class="icon-btn" data-act="discard" data-id="${x.id}" aria-label="Remove ${esc(x.text)}">${svg(CROSS, 20)}</button>`,
-    });
+    // A task is late once the prayer after its spot is ticked and nothing in it was ticked today.
+    if (!x.days) return taskBlock(x, { late: s > 0 && s < 5 && ticks.includes(PRAYERS[s]) && !tickedToday(x) && PRAYERS[s] });
+    return `<div class="block habit" data-id="${x.id}">${entry({
+      act: 'tick', id: x.id, done: ticks.includes(x.id), name: esc(x.name), cls: starred(x, day) ? 'priority' : '',
+      sub: [goalLine(x.id), x.cue && esc(x.cue)].filter(Boolean).join(' · '),
+    })}</div>`;
   };
   const spot = s => `<div class="card spot" data-spot="${s}">${data.plan[s].map(id => shown.find(x => x.id === id)).filter(Boolean).map(x => row(x, s)).join('')}</div>`;
   return `
@@ -432,67 +541,77 @@ function todayView() {
 }
 
 function goalsView() {
-  const goal = shownGoal(), at = openBox(), open = goal.chart[at], other = goal.id === 'other';
+  const goal = data.goals.find(g => g.id === goalId) || data.goals[0], other = goal.id === 'other';
   const tabs = data.goals.map(g => `<button class="pill goal" data-act="goal" data-id="${g.id}" aria-pressed="${g === goal}">${esc(g.name)}</button>`);
   if (data.goals.length < 3) tabs.splice(-1, 0, '<a class="opt pill" href="#goal">+ Goal</a>'); // two goals at most, besides Other
   const stop = (label, text, by, cls = '') => `<span><span class="sub">${label}</span><span class="${cls}">${esc(text) || '–'}</span>${by ? `<span class="sub">${esc(by)}</span>` : ''}</span>`;
-  const nameOf = box => box.name ?? data.habits.find(h => h.id === box.habit).name;
-  const stepsOf = box => data.tasks.filter(t => t.big === box.id);
 
   const boxes = goal.chart.map((box, i) => {
-    const attrs = `data-act="open" data-id="${i}" aria-pressed="${i === at}"`;
-    if (i === 4) return other ? '<div class="box goal">Other</div>' : `<button class="box goal" ${attrs}>${esc(goal.name)}</button>`;
-    if (!box) return `<button class="box free" ${attrs} aria-label="Empty box">${svg(PLUS, 20, 2)}</button>`;
-    if (box.habit) return `<button class="box habit" ${attrs}><span>${esc(nameOf(box))}</span><small>Habit</small></button>`;
-    const steps = stepsOf(box), done = steps.filter(t => t.done).length;
-    const count = !steps.length ? 'No steps yet' : done === steps.length ? 'Done' : `${done}/${steps.length}`;
-    return `<button class="box task" ${attrs}><i style="height:${done && Math.round(done * 100 / steps.length)}%"></i><span>${esc(box.name)}</span><small>${count}</small></button>`;
+    const page = `href="#box/${goal.id}/${i}"`;
+    if (i === 4) return other ? '<div class="box goal">Other</div>' : `<a class="box goal" href="#goal/${goal.id}">${esc(goal.name)}</a>`;
+    if (!box) return `<a class="box free" ${page} aria-label="Add a task or habit">${svg(PLUS, 20, 2)}</a>`;
+    if (box.habit) return `<a class="box habit" ${page}><span>${esc(data.habits.find(h => h.id === box.habit).name)}</span><small>Habit</small></a>`;
+    const task = taskOf(box.task), steps = stepsOf(box.task);
+    const state = share(task) === 100 ? 'Done' : steps.length ? `${steps.filter(s => s.done).length}/${steps.length}` : 'To do';
+    return `<a class="box task" ${page}><i style="height:${share(task)}%"></i><span>${esc(task.text)}</span><small>${state}</small></a>`;
   }).join('');
-
-  // The card under the chart shows the open box.
-  const head = (cls, name, what, sub = '') => confirmId === 'box' ? askRow(`Remove “${esc(name)}” ${what}?`, 'removeBox', '') : `
-      <div class="row manage ${cls}"><span class="text"><span class="name tone">${esc(name)}</span>${sub && `<span class="sub">${sub}</span>`}</span>${removeBtn('box', name)}</div>`;
-  const choice = (cls, name, label, act, id) => `
-      <div class="row ${cls}"><span class="text name">${esc(name)}</span><button class="pill tone" data-act="${act}" data-id="${id}">${label}</button></div>`;
-  let card = '';
-  if (at === 4) {
-    card = head('goal', goal.name, 'with all its tasks', 'Tap the card above to change it.');
-  } else if (open?.habit) {
-    card = head('habit', nameOf(open), 'from this chart', 'A habit. Tick it on Today.');
-  } else if (open) {
-    const loose = data.tasks.filter(t => !t.done && !t.big), planned = data.plan.flat();
-    card = head('task', open.name, 'with its small tasks')
-      + stepsOf(open).map(t => entry({
-        act: 'task', id: t.id, done: !!t.done, name: esc(t.text), cls: 'task',
-        extra: t.done ? '' : `<button class="pill ${planned.includes(t.id) ? '' : 'tone'}" data-act="onToday" data-id="${t.id}">${planned.includes(t.id) ? 'On Today' : '+ Today'}</button>`
-          + `<button class="icon-btn" data-act="drop" data-id="${t.id}" aria-label="Remove ${esc(t.text)}">${svg(CROSS, 20)}</button>`,
-      })).join('')
-      + quickAdd('small', 'small task', 'Add a small task…', 'row')
-      + (loose.length ? `<button class="row from-list" data-act="pick" aria-expanded="${picking}">From my list</button>` : '')
-      + (picking ? loose.map(t => choice('task', t.text, 'Move here', 'join', t.id)).join('') : '');
-  } else if (at >= 0) {
-    const habits = data.habits.filter(h => !h.removed && !home(h));
-    card = quickAdd('big', 'big task', 'Name a big task…', 'row')
-      + (habits.length ? '<p class="sub or">Or put a habit here:</p>' : '')
-      + habits.map(h => choice('habit', h.name, 'Put here', 'link', h.id)).join('');
-  }
 
   return `
     <main>
       <div class="head">
         <h1>Goals</h1>
-        <p class="helper">Big tasks go around the goal. Tap a box to open it.</p>
+        <p class="helper">Tap + to add a task or habit. Tap a box to open it.</p>
       </div>
       <div class="tabs">${tabs.join('')}</div>
-      ${other ? '<p class="note">Big tasks that belong to no goal.</p>' : `
+      ${other ? '<p class="note">Tasks that belong to no goal.</p>' : `
       <a class="card stops goal" href="#goal/${goal.id}">
         ${stop('Now', goal.now)}${stop('Next stop', goal.next, goal.nextBy)}${stop('Finish line', goal.finish, goal.finishBy, 'tone')}
         ${svg('<path d="M4 20h4L19 9l-4-4L4 16v4z"/>', 16)}
       </a>`}
       <div class="chart">${boxes}</div>
-      ${card ? `<div class="card">${card}</div>` : '<p class="note">Tap a + to add a big task or a habit.</p>'}
     </main>
     ${nav('goals')}`;
+}
+
+// The page of one box on a goal's map: the task or habit in it, or what can go into an empty one.
+function boxView(id, place) {
+  const goal = data.goals.find(g => g.id === id), box = goal?.chart[place];
+  if (!goal) return goalsView(); // going back to the page of a goal that was deleted
+  const off = inBox => `<button class="opt btn" data-act="offMap" data-id="${inBox}">Take off the map</button>`;
+  if (box?.habit) return `
+    ${bar('goals', esc(goal.name))}
+    <main>
+      <div class="card"><div class="row habit"><span class="text"><span class="name tone">${esc(data.habits.find(h => h.id === box.habit).name)}</span><span class="sub">A habit. Tick it on Today.</span></span></div></div>
+      ${off(box.habit)}
+    </main>`;
+  if (box) {
+    const task = taskOf(box.task), planned = data.plan.flat().includes(task.id);
+    return `
+    ${bar('goals', esc(goal.name))}
+    <main>
+      <div class="card">${taskBlock(task, { page: true })}</div>
+      <button class="opt btn" data-act="onToday" data-id="${task.id}" aria-pressed="${planned}">${planned ? CHECK + 'On Today' : svg(PLUS, 18, 2) + 'Put on Today'}</button>
+      ${confirmId === task.id ? `<div class="card">${askRow(`Delete “${esc(task.text)}”${stepsOf(task.id).length ? ' with its small tasks' : ''}?`, 'delete', task.id, 'Delete')}</div>` : `
+      <div class="two">${off(task.id)}<button class="opt btn warn" data-act="ask" data-id="${task.id}">Delete</button></div>`}
+    </main>`;
+  }
+  const tasks = data.tasks.filter(t => !t.big && share(t) < 100 && !goalOf(t.id));
+  const habits = data.habits.filter(h => !h.removed && !goalOf(h.id));
+  return `
+    ${bar('goals', `Add to ${esc(goal.name)}`)}
+    <main>
+      <div class="seg two">
+        <label class="opt"><input type="radio" name="kind" value="task" checked>Task</label>
+        <label class="opt"><input type="radio" name="kind" value="habit">Habit</label>
+      </div>
+      <section class="for-task">
+        ${quickAdd('box', 'task', 'New task…')}
+        ${tasks.length ? `<h2>Or pick from your tasks</h2><div class="card">${tasks.map(t => choice('task', t.text, 'Put here', 'put', t.id)).join('')}</div>` : ''}
+      </section>
+      <section class="for-habit">
+        ${habits.length ? `<div class="card">${habits.map(h => choice('habit', h.name, 'Put here', 'put', h.id)).join('')}</div>` : '<p class="note">No habits left to put here.</p>'}
+      </section>
+    </main>`;
 }
 
 // #goal adds a goal, #goal/<id> edits one.
@@ -503,17 +622,15 @@ function goalForm(id) {
           <label class="label" for="goal-${name}">${label}</label>
           <input class="field" id="goal-${name}" name="${name}" value="${esc(goal[name] || '')}" autocomplete="off" placeholder="e.g. ${hint}"${name === 'name' ? ' required' : ''}>
         </div>`;
-  return `
-  <div class="bar">
-    <a class="icon-btn" href="#goals" aria-label="Close">${svg(CROSS, 22, 1.9)}</a>
-    <h1>${goal.id ? 'Edit goal' : 'New goal'}</h1>
-  </div>
+  return `${bar('goals', goal.id ? 'Edit goal' : 'New goal')}
   <form id="goal-form" class="sheet" data-id="${goal.id || ''}">
     <main class="form">
       ${field('name', 'Goal', 'Learn Spanish')}
       ${field('now', 'Now', '200 words')}
       <div class="text-date">${field('next', 'Next stop', '500 words')}${field('nextBy', 'By when', '1 March')}</div>
       <div class="text-date">${field('finish', 'Finish line', 'A 10-minute talk')}${field('finishBy', 'By when', '1 June')}</div>
+      ${!goal.id ? '' : confirmId === goal.id ? `<div class="card">${askRow(`Remove “${esc(goal.name)}” with all its tasks?`, 'removeGoal', goal.id)}</div>`
+        : `<button type="button" class="opt btn warn" data-act="ask" data-id="${goal.id}">Remove goal</button>`}
     </main>
     <div class="footer"><button class="primary">${goal.id ? 'Save' : 'Add goal'}</button></div>
   </form>`;
@@ -546,11 +663,7 @@ function habitsView() {
     ${nav('habits')}`;
 }
 
-const addView = () => `
-  <div class="bar">
-    <a class="icon-btn" href="#habits" aria-label="Close">${svg(CROSS, 22, 1.9)}</a>
-    <h1>New habit</h1>
-  </div>
+const addView = () => `${bar('habits', 'New habit')}
   <form id="habit-form" class="sheet">
     <main class="form">
       <div class="group">
@@ -658,12 +771,12 @@ const settingsView = () => `
     <div class="sign"><span class="wordmark">KAIROS</span><span class="sub">The right moment to act.</span></div>
   </main>`;
 
-const views = { today: todayView, goals: goalsView, goal: goalForm, habits: habitsView, add: addView, ideas: ideasView, progress: progressView, settings: settingsView };
+const views = { today: todayView, goals: goalsView, box: boxView, goal: goalForm, habits: habitsView, add: addView, ideas: ideasView, progress: progressView, settings: settingsView };
 
 function render() {
   shownDay = iso(today());
-  const [name, id] = location.hash.slice(1).split('/');
-  app.innerHTML = (views[name] || todayView)(id);
+  const [name, ...ids] = location.hash.slice(1).split('/');
+  app.innerHTML = (views[name] || todayView)(...ids);
 }
 
 // Redraws without jumping back to the top.
@@ -686,60 +799,73 @@ const actions = {
   cancel() { confirmId = null; },
   remove(id) {
     data.habits.find(h => h.id === id).removed = iso(today()); // kept, so past weeks keep their scores
-    for (const g of data.goals) g.chart = g.chart.map(box => box?.habit === id ? null : box);
+    unmap(id);
     confirmId = null;
   },
-  goal(id) {
-    goalId = id;
-    openAt = confirmId = null;
-    picking = false;
-  },
-  open(place) {
-    openAt = Number(place);
-    confirmId = null;
-    picking = false;
-  },
+  goal(id) { goalId = id; },
   onToday(id) {
     if (data.plan.flat().includes(id)) unplan(id);
     else data.plan[0].push(id);
   },
-  drop: deleteTask,
-  pick() { picking = !picking; },
-  // Moves a task from the list into the open big task, after its other small tasks.
+  // A main task stays open or closed the way you leave it.
+  fold(id) {
+    const task = taskOf(id);
+    if (stepsOf(id).length) task.closed = !task.closed;
+    else openId = openId === id ? '' : id;
+  },
+  pick(id) { pickingId = pickingId === id ? '' : id; },
   join(id) {
-    const task = data.tasks.find(t => t.id === id);
-    task.big = shownGoal().chart[openBox()].id;
-    data.tasks = [...data.tasks.filter(t => t !== task), task];
+    unplan(id);
+    putInside(taskOf(id), pickingId);
   },
-  link(id) { shownGoal().chart[openBox()] = { habit: id }; },
-  // Takes the open box out of its chart. In the middle, that's the whole goal.
-  removeBox() {
-    const goal = shownGoal(), at = openBox();
-    const bigs = (at === 4 ? goal.chart : [goal.chart[at]]).filter(box => box?.id).map(box => box.id);
-    for (const t of data.tasks.filter(t => bigs.includes(t.big))) {
-      if (t.done) delete t.big; // kept, so past weeks keep their scores
-      else deleteTask(t.id);
-    }
-    if (at === 4) data.goals = data.goals.filter(g => g !== goal);
-    else goal.chart[at] = null;
-    actions.goal(goalId);
+  // Puts a task on a goal's map, or takes it off the map it's on.
+  toGoal(id, to) {
+    const from = goalOf(id)?.id;
+    unmap(id);
+    const goal = data.goals.find(g => g.id === to);
+    if (from !== to) goal.chart[freeBox(goal)] = { task: id };
   },
-  // A planned idea and its task are ticked together.
+  // Puts a task or habit into the empty box whose page is open.
+  put(id, kind) {
+    fillBox({ [kind]: id });
+    location.hash = 'goals';
+  },
+  offMap(id) {
+    unmap(id);
+    if (!data.plan.flat().includes(id)) data.plan[0].push(id); // so it's still somewhere
+    location.hash = 'goals';
+  },
+  drop: deleteTask,
+  delete(id) {
+    deleteTask(id);
+    confirmId = null;
+    if (location.hash.startsWith('#box')) location.hash = 'goals';
+  },
+  removeGoal(id) {
+    const goal = data.goals.find(g => g.id === id);
+    for (const box of goal.chart) if (box?.task) deleteTask(box.task);
+    data.goals = data.goals.filter(g => g !== goal);
+    location.hash = 'goals';
+  },
+  // A planned idea and its task are ticked together, unless there are small tasks in the task.
   idea(id) {
-    const idea = data.ideas.find(i => i.id === id);
+    const idea = data.ideas.find(i => i.id === id), task = data.tasks.find(t => t.idea === id);
     idea.done = idea.done ? '' : iso(today());
-    const task = data.tasks.find(t => t.idea === id);
-    if (task) task.done = idea.done;
+    if (task && !stepsOf(task.id).length) setDone(task, idea.done);
   },
+  // Ticking the last small task also ticks the idea its main task came from.
   task(id) {
-    const task = data.tasks.find(t => t.id === id);
-    task.done = task.done ? '' : iso(today());
-    const idea = data.ideas.find(i => i.id === task.idea);
-    if (idea) idea.done = task.done;
+    const task = taskOf(id);
+    setDone(task, task.done ? '' : iso(today()));
+    for (const t of [task, taskOf(task.big)]) {
+      const idea = t?.idea && data.ideas.find(i => i.id === t.idea);
+      if (idea) idea.done = share(t) === 100 ? iso(today()) : '';
+    }
   },
   star(id) {
-    const task = data.tasks.find(t => t.id === id);
+    const task = taskOf(id);
     task.priority = !task.priority;
+    for (const s of stepsOf(id)) if (s.done === iso(today())) s.priority = task.priority;
   },
   // Starring and unstarring on the same day cancel out.
   starHabit(id) {
@@ -748,15 +874,10 @@ const actions = {
     if (stars.at(-1) === day) stars.pop();
     else stars.push(day);
   },
-  plan(id) { addTask(data.ideas.find(i => i.id === id).text, id); },
+  plan(id) { data.plan[0].push(addTask(data.ideas.find(i => i.id === id).text, id).id); },
   slide(id) {
     const below = data.plan.findIndex(list => list.includes(id)) + 1;
     move(id, below, data.plan[below][0]);
-  },
-  // A small task only leaves Today. It stays in its big task.
-  discard(id) {
-    if (data.tasks.find(t => t.id === id).big) unplan(id);
-    else deleteTask(id);
   },
   export() {
     const day = iso(today());
@@ -777,7 +898,7 @@ const actions = {
 app.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!el || Date.now() - dropped < 400) return; // the click that ends a drag isn't a tap
-  actions[el.dataset.act](el.dataset.id);
+  actions[el.dataset.act](el.dataset.id, el.dataset.to);
   save();
   redraw();
 });
@@ -811,13 +932,16 @@ app.addEventListener('submit', e => {
   } else {
     const text = form.get('text').trim();
     if (!text) return;
-    if (e.target.id === 'task-form') addTask(text);
-    else if (e.target.id === 'idea-form') data.ideas.unshift({ id: newId(), text, added: iso(today()), done: '' });
-    else if (e.target.id === 'big-form') shownGoal().chart[openBox()] = { id: newId(), name: text };
-    else data.tasks.push({ id: newId(), text, done: '', big: shownGoal().chart[openBox()].id });
+    const { add, to } = e.target.dataset;
+    if (add === 'task') data.plan[0].push(addTask(text).id);
+    else if (add === 'idea') data.ideas.unshift({ id: newId(), text, added: iso(today()), done: '' });
+    else if (add === 'small') putInside(addTask(text), to);
+    else fillBox({ task: addTask(text).id });
     save();
     redraw();
-    app.querySelector('#small-form input')?.focus(); // small tasks are often added a few at a time
+    // Small tasks are often added a few at a time, so their field is ready for the next one.
+    if (add === 'small') app.querySelector(`[data-to="${to}"] input`).focus();
+    if (add === 'box') app.querySelector('.inside input').focus();
   }
 });
 
@@ -845,7 +969,7 @@ app.addEventListener('change', async e => {
 
 // Hold a habit or task on Today, then drag it to another spot. With a mouse, just drag.
 app.addEventListener('pointerdown', e => {
-  const row = e.target.closest('.spot > .entry');
+  const row = e.target.closest('.spot > .block > .entry')?.parentElement;
   if (!row || !e.isPrimary || e.button > 0) return;
   press = { row, x: e.clientX, y: e.clientY, hold: e.pointerType === 'mouse' ? 0 : setTimeout(lift, 350) };
 });
@@ -866,6 +990,7 @@ function lift() {
   const { row, y } = press, box = row.getBoundingClientRect();
   const ghost = row.cloneNode(true), line = document.createElement('i');
   ghost.classList.add('ghost');
+  ghost.querySelector('.inside')?.remove();
   ghost.style.cssText = `left:${box.left}px;width:${box.width}px`;
   line.className = 'drop-line';
   document.body.append(ghost, line);
@@ -924,7 +1049,11 @@ function land(keep) {
   redraw();
 }
 
-addEventListener('hashchange', () => { confirmId = null; render(); });
+addEventListener('hashchange', () => {
+  confirmId = null;
+  openId = pickingId = '';
+  render();
+});
 document.addEventListener('visibilitychange', () => { if (!document.hidden && iso(today()) !== shownDay) render(); });
 render();
 navigator.serviceWorker?.register('sw.js');
