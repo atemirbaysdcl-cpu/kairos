@@ -1,6 +1,6 @@
 # Kairos
 
-A habit tracker and idea box for your phone, with your day planned around the five prayers. Plain HTML and JavaScript with no build step: these files are the whole app. Your data stays on the device. Settings → Export saves a backup file.
+Your goals, habits and ideas on your phone, with your day planned around the five prayers. Plain HTML and JavaScript with no build step: these files are the whole app. Your data stays on the device. Settings → Export saves a backup file.
 
 ## Try it on this computer
 
