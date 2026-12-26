@@ -827,7 +827,11 @@ app.addEventListener('change', async e => {
   if (input.name === 'day' && !input.form.querySelector('[name=day]:checked')) input.checked = true;
   if (input.type !== 'file') return;
   try {
-    const backup = JSON.parse(await input.files[0].text());
+    // Ids go into the page as they are, so a file with anything but letters and digits in one could run code.
+    const backup = JSON.parse(await input.files[0].text(), (key, value) => {
+      if (key === 'id' && /\W/.test(value)) throw new Error('Not a backup');
+      return value;
+    });
     if (![backup.habits, backup.ideas, backup.off, backup.tasks, backup.plan, backup.goals ?? []].every(Array.isArray) || !(backup.ticks instanceof Object)) throw new Error('Not a backup');
     if (confirm('Replace everything on this phone with this backup?')) {
       data = load(backup); // a backup from before goals existed gets an empty Goals page
